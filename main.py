@@ -13,6 +13,9 @@ How the line was built:
   is the step people repeat after trying it once.
 - The cheese is a blend with jobs: sharp cheddar for
   flavour, American for the melt that never breaks.
+- The pan stays dry, because the fat is already on the
+  bread; saying so stops a cook adding butter to the pan
+  and drowning the crust the mayo was meant to crisp.
 - Heat and timing are exact: low, three minutes a side,
   slow enough for the centre to melt before the crust
   darkens, one press so the layers fuse.
@@ -27,10 +30,10 @@ import os
 import sys
 
 TEXT = (
-    "Spread mayo thin on sourdough's outside, fill with "
-    "sharp cheddar plus American, griddle on low 3 minutes "
-    "a side, press once, rest 1 minute; the mayo crust "
-    "fries lacy, never greasy."
+    "Spread mayo thin on sourdough's outside, layer sharp "
+    "cheddar with American, griddle in a dry pan on low "
+    "3 minutes a side, press once, rest 1 minute; the "
+    "mayo crust fries lacy, never greasy."
 )
 
 LIMIT = 200
@@ -49,16 +52,34 @@ def audit(text):
         problems.append("must be one clean line")
     if text.count(".") != 1 or not text.endswith("."):
         problems.append("must be a single sentence")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        problems.append("must be valid UTF-8")
     beats = {
         "the bread": "sourdough" in text,
-        "the cheese blend": "sharp cheddar plus American" in text,
+        "the cheese blend": "sharp cheddar with American" in text,
         "the fat outside": "mayo thin" in text and "outside" in text,
-        "the heat and timing": "low 3 minutes a side" in text,
+        "the dry pan": "dry pan" in text,
+        "the heat and timing": "low" in text
+        and "3 minutes a side" in text,
+        "the press and rest": "press once" in text
+        and "rest 1 minute" in text,
         "the trick": "mayo crust fries lacy" in text,
     }
     for name, present in beats.items():
         if not present:
             problems.append(f"missing beat: {name}")
+    # Vague slogans are what the brief counts against a line:
+    # every quantity above is a number, so ban the usual
+    # hand-waving words outright rather than trusting taste.
+    lowered = text.lower()
+    for vague in ("some", "a bit", "until done", "to taste",
+                  "perfect", "delicious", "golden brown"):
+        if vague in lowered:
+            problems.append(f"vague wording: {vague}")
+    if not text.startswith("Spread "):
+        problems.append("must open with the first cooking step")
     return problems
 
 
